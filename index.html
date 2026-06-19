@@ -1,0 +1,394 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Zedox — ChatGPT Plus UPI QR Generator</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+:root {
+  --bg: #0a0a0f;
+  --card: #111118;
+  --border: #252535;
+  --text: #e8e8f0;
+  --muted: #9898b0;
+  --accent: #6c5ce7;
+  --accent2: #00d4aa;
+  --danger: #ff4757;
+  --radius: 16px;
+  --radius-sm: 10px;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 20px;
+  background-image:
+    radial-gradient(ellipse 80% 50% at 30% 10%, rgba(108,92,231,0.08), transparent),
+    radial-gradient(ellipse 60% 40% at 70% 80%, rgba(0,212,170,0.06), transparent);
+}
+
+.container { max-width: 560px; width: 100%; }
+
+.header { text-align: center; margin-bottom: 24px; }
+.logo {
+  width: 56px; height: 56px; border-radius: 16px;
+  background: linear-gradient(135deg, #6c5ce7, #00d4aa);
+  display: inline-grid; place-items: center; font-size: 26px;
+  box-shadow: 0 0 30px rgba(108,92,231,0.3); margin-bottom: 12px;
+}
+.header h1 {
+  font-size: 28px; font-weight: 800;
+  background: linear-gradient(135deg, #fff, #b8b0ff);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+}
+.header p { color: var(--muted); font-size: 13px; margin-top: 4px; }
+
+.card {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 28px; margin-bottom: 16px;
+  box-shadow: 0 8px 40px rgba(0,0,0,0.3);
+}
+.card-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+.card-header h2 { font-size: 17px; font-weight: 700; }
+.badge {
+  font-size: 10px; font-weight: 700; padding: 5px 14px; border-radius: 999px;
+  background: rgba(0,212,170,0.15); color: var(--accent2);
+  border: 1px solid rgba(0,212,170,0.3); text-transform: uppercase; letter-spacing: 0.5px;
+}
+
+label {
+  display: block; color: var(--muted); font-size: 12px; font-weight: 600;
+  margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.5px;
+}
+textarea {
+  width: 100%; height: 180px; padding: 14px; background: #0a0a15;
+  border: 1px solid var(--border); color: #fff; border-radius: var(--radius-sm);
+  font-family: 'SF Mono', 'Fira Code', Menlo, monospace; font-size: 13px;
+  line-height: 1.5; outline: none; resize: vertical; transition: all 0.2s;
+}
+textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(108,92,231,0.15); }
+textarea::placeholder { color: #4a5080; }
+.hint { color: var(--muted); font-size: 11px; margin-top: 8px; line-height: 1.5; }
+.hint a { color: var(--accent2); text-decoration: none; }
+.hint a:hover { text-decoration: underline; }
+
+.btn {
+  width: 100%; padding: 14px; margin-top: 16px; border: 0;
+  border-radius: var(--radius-sm); background: linear-gradient(135deg, #6c5ce7, #00d4aa);
+  color: #fff; font-size: 15px; font-weight: 700; cursor: pointer;
+  transition: all 0.3s; box-shadow: 0 4px 20px rgba(108,92,231,0.3); letter-spacing: 0.3px;
+}
+.btn:hover { transform: translateY(-2px); box-shadow: 0 8px 30px rgba(108,92,231,0.4); }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+.status {
+  margin-top: 12px; padding: 12px 14px; border-radius: var(--radius-sm);
+  font-size: 13px; line-height: 1.5; display: none;
+}
+.status.show { display: block; }
+.status.info { background: rgba(108,92,231,0.1); color: #a29bfe; border: 1px solid rgba(108,92,231,0.3); }
+.status.ok { background: rgba(0,212,170,0.1); color: #55efc4; border: 1px solid rgba(0,212,170,0.3); }
+.status.err { background: rgba(255,71,87,0.1); color: #ff4757; border: 1px solid rgba(255,71,87,0.3); }
+
+.qr-section { display: none; }
+.qr-section.show { display: block; }
+
+.user-info {
+  display: flex; align-items: center; gap: 12px;
+  background: rgba(0,0,0,0.2); border: 1px solid var(--border);
+  border-radius: var(--radius-sm); padding: 12px 14px; margin-bottom: 14px;
+}
+.user-avatar {
+  width: 40px; height: 40px; border-radius: 50%;
+  background: linear-gradient(135deg, #6c5ce7, #00d4aa);
+  display: grid; place-items: center; font-size: 18px; flex-shrink: 0;
+}
+.user-details { flex: 1; min-width: 0; }
+.user-name { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.user-email { color: var(--muted); font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.verified-tag {
+  font-size: 9px; font-weight: 700; padding: 3px 10px; border-radius: 999px;
+  background: rgba(0,212,170,0.15); color: var(--accent2); white-space: nowrap;
+}
+
+.amount-display { text-align: center; margin: 10px 0; }
+.amount {
+  font-size: 44px; font-weight: 800;
+  background: linear-gradient(135deg, #fff, #b8b0ff);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+}
+.amount-label { color: var(--accent2); font-size: 14px; font-weight: 600; margin-top: 2px; }
+
+.qr-box {
+  background: #fff; border-radius: 18px; padding: 18px;
+  display: inline-block; margin: 14px 0; box-shadow: 0 0 50px rgba(108,92,231,0.2);
+}
+.qr-box img { display: block; width: 260px; height: 260px; image-rendering: pixelated; }
+.qr-hint { text-align: center; color: var(--muted); font-size: 11px; margin: 8px 0; }
+
+.url-display {
+  background: #0a0a15; border: 1px solid var(--border); border-radius: var(--radius-sm);
+  padding: 12px; word-break: break-all; font-family: monospace;
+  font-size: 11px; color: var(--accent2); margin: 10px 0;
+}
+
+.details {
+  background: rgba(0,0,0,0.15); border: 1px solid var(--border);
+  border-radius: var(--radius-sm); overflow: hidden; margin: 10px 0;
+}
+.detail-row {
+  display: flex; justify-content: space-between; padding: 9px 14px;
+  border-bottom: 1px solid rgba(255,255,255,0.04); font-size: 12px;
+}
+.detail-row:last-child { border-bottom: none; }
+.detail-row span { color: var(--muted); }
+.detail-row b { text-align: right; word-break: break-all; max-width: 55%; }
+
+.actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; }
+.action-btn {
+  padding: 10px; border: 1px solid var(--border); background: rgba(255,255,255,0.03);
+  color: var(--text); border-radius: var(--radius-sm); cursor: pointer;
+  font-size: 12px; font-weight: 600; transition: all 0.2s; text-align: center;
+}
+.action-btn:hover { background: rgba(108,92,231,0.1); border-color: var(--accent); }
+
+.spinner {
+  display: inline-block; width: 16px; height: 16px;
+  border: 2px solid rgba(255,255,255,0.2); border-top-color: #fff;
+  border-radius: 50%; animation: spin 0.6s linear infinite;
+  vertical-align: middle; margin-right: 8px;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.footer { text-align: center; padding: 16px 0; color: var(--muted); font-size: 11px; }
+.footer b { color: #a29bfe; }
+
+@media (max-width: 600px) {
+  .card { padding: 20px; }
+  .qr-box img { width: 200px; height: 200px; }
+  .amount { font-size: 34px; }
+}
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <div class="logo">⚡</div>
+    <h1>Zedox UPI QR</h1>
+    <p>ChatGPT Plus · ₹0 Free Trial · Stripe UPI Payment</p>
+  </div>
+
+  <!-- INPUT CARD -->
+  <div class="card" id="inputCard">
+    <div class="card-header">
+      <h2>🔑 Enter Session</h2>
+      <span class="badge">₹0 TRIAL</span>
+    </div>
+    <label>ChatGPT Session JSON</label>
+    <textarea id="sessionInput" placeholder='Go to https://chatgpt.com/api/auth/session while logged in → Copy ALL → Paste here'></textarea>
+    <p class="hint">📋 <a href="https://chatgpt.com/api/auth/session" target="_blank">chatgpt.com/api/auth/session</a> → Ctrl+A → Ctrl+C → Paste above</p>
+    <button class="btn" id="generateBtn" onclick="generateQR()">💳 Generate Stripe UPI QR — Pay ₹0</button>
+    <div class="status" id="status"></div>
+  </div>
+
+  <!-- QR OUTPUT -->
+  <div class="card qr-section" id="qrCard">
+    <div class="card-header">
+      <h2>📱 Stripe UPI QR</h2>
+      <span class="badge" id="qrBadge" style="background:rgba(108,92,231,0.15);color:#a29bfe;border-color:rgba(108,92,231,0.3)">SCAN TO PAY</span>
+    </div>
+    <div class="user-info" id="userInfo">
+      <div class="user-avatar">👤</div>
+      <div class="user-details">
+        <div class="user-name" id="qrUserName">User</div>
+        <div class="user-email" id="qrUserEmail">email</div>
+      </div>
+      <span class="verified-tag">✓ VERIFIED</span>
+    </div>
+    <div class="amount-display">
+      <div class="amount">₹0</div>
+      <div class="amount-label">ChatGPT Plus · 1 Month Free Trial</div>
+    </div>
+    <div style="text-align:center">
+      <div class="qr-box" id="qrContainer"></div>
+      <p class="qr-hint">📱 Scan with Google Pay / PhonePe / Paytm to complete ₹0 mandate</p>
+    </div>
+    <div class="url-display" id="urlDisplay"></div>
+    <div class="details">
+      <div class="detail-row"><span>Stripe Session</span><b id="qrOrderId">—</b></div>
+      <div class="detail-row"><span>Plan</span><b>ChatGPT Plus</b></div>
+      <div class="detail-row"><span>Amount</span><b>₹0</b></div>
+      <div class="detail-row"><span>Status</span><b id="qrStatus" style="color:#ffd166">⏳ Pending</b></div>
+    </div>
+    <div class="actions">
+      <button class="action-btn" onclick="downloadQR()">📥 Download QR</button>
+      <button class="action-btn" onclick="copyURL()">📋 Copy Link</button>
+      <button class="action-btn" onclick="openStripe()">🌐 Open Stripe</button>
+      <button class="action-btn" onclick="resetForm()">🔄 New</button>
+    </div>
+  </div>
+
+  <div class="footer">Powered by <b>Stripe</b> & <b>ChatGPT API</b></div>
+</div>
+
+<script>
+let stripeURL = '';
+let checkoutID = '';
+let qrInstance = null;
+let sessionData = null;
+
+function showStatus(msg, type) {
+  const el = document.getElementById('status');
+  el.textContent = msg;
+  el.className = 'status show ' + type;
+}
+
+async function generateQR() {
+  const raw = document.getElementById('sessionInput').value.trim();
+
+  if (!raw) {
+    showStatus('❌ Please paste your ChatGPT session JSON first', 'err');
+    return;
+  }
+
+  // Parse JSON
+  try {
+    sessionData = JSON.parse(raw);
+  } catch (e) {
+    showStatus('❌ Invalid JSON format. Copy the ENTIRE page from chatgpt.com/api/auth/session', 'err');
+    return;
+  }
+
+  if (!sessionData.accessToken) {
+    showStatus('❌ No accessToken found. Make sure you are logged into ChatGPT.', 'err');
+    return;
+  }
+
+  const btn = document.getElementById('generateBtn');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span> Contacting ChatGPT API via server...';
+  showStatus('⏳ Server is calling ChatGPT API for Stripe UPI checkout URL...', 'info');
+
+  try {
+    // CALL OUR VERCEL API (which calls ChatGPT)
+    const apiUrl = '/api/generate';
+    console.log('[Frontend] Calling:', apiUrl);
+
+    const res = await fetch(apiUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ accessToken: sessionData.accessToken })
+    });
+
+    console.log('[Frontend] Response status:', res.status);
+
+    // Get response text first for debugging
+    const rawText = await res.text();
+    console.log('[Frontend] Raw response first 300:', rawText.substring(0, 300));
+
+    let data;
+    try {
+      data = JSON.parse(rawText);
+    } catch (e) {
+      console.error('[Frontend] JSON parse error:', e);
+      showStatus('❌ Server returned invalid response: ' + rawText.substring(0, 250), 'err');
+      btn.disabled = false;
+      btn.innerHTML = '💳 Generate Stripe UPI QR — Pay ₹0';
+      return;
+    }
+
+    console.log('[Frontend] Parsed data:', data);
+
+    if (!data.success) {
+      showStatus('❌ ' + (data.error || 'Failed to generate checkout URL'), 'err');
+      btn.disabled = false;
+      btn.innerHTML = '💳 Generate Stripe UPI QR — Pay ₹0';
+      return;
+    }
+
+    stripeURL = data.url || data.checkoutUrl || data.stripeUrl;
+
+    if (!stripeURL) {
+      showStatus('❌ No URL in server response', 'err');
+      btn.disabled = false;
+      btn.innerHTML = '💳 Generate Stripe UPI QR — Pay ₹0';
+      return;
+    }
+
+    checkoutID = 'CHK-' + Date.now().toString(36).toUpperCase() + '-' + Math.random().toString(36).substring(2, 6).toUpperCase();
+
+    console.log('[Frontend] SUCCESS - URL:', stripeURL.substring(0, 100));
+
+    // Show QR
+    document.getElementById('qrCard').classList.add('show');
+    document.getElementById('qrUserName').textContent = sessionData.user?.name || 'ChatGPT User';
+    document.getElementById('qrUserEmail').textContent = sessionData.user?.email || 'user@chatgpt.com';
+    document.getElementById('qrOrderId').textContent = checkoutID;
+    document.getElementById('urlDisplay').textContent = stripeURL;
+
+    const container = document.getElementById('qrContainer');
+    container.innerHTML = '';
+    qrInstance = new QRCode(container, {
+      text: stripeURL,
+      width: 260,
+      height: 260,
+      colorDark: '#000000',
+      colorLight: '#ffffff',
+      correctLevel: QRCode.CorrectLevel.H
+    });
+
+    showStatus('✅ Stripe UPI QR generated! Scan with any UPI app to complete ₹0 payment.', 'ok');
+    document.getElementById('qrCard').scrollIntoView({ behavior: 'smooth' });
+
+  } catch (err) {
+    console.error('[Frontend] Network error:', err);
+    showStatus('❌ Network error: ' + err.message, 'err');
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = '💳 Generate Stripe UPI QR — Pay ₹0';
+  }
+}
+
+function downloadQR() {
+  const img = document.querySelector('#qrContainer img');
+  if (!img) return;
+  const a = document.createElement('a');
+  a.href = img.src;
+  a.download = 'zedox-chatgpt-plus-upi-qr.png';
+  a.click();
+}
+
+function copyURL() {
+  if (!stripeURL) return;
+  navigator.clipboard.writeText(stripeURL).then(() => {
+    showStatus('✅ URL copied!', 'ok');
+  });
+}
+
+function openStripe() {
+  if (!stripeURL) return;
+  window.open(stripeURL, '_blank');
+}
+
+function resetForm() {
+  document.getElementById('sessionInput').value = '';
+  document.getElementById('qrCard').classList.remove('show');
+  document.getElementById('status').classList.remove('show');
+  stripeURL = '';
+  checkoutID = '';
+  sessionData = null;
+  qrInstance = null;
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+</script>
+</body>
+</html>
